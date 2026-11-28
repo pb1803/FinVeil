@@ -1,6 +1,6 @@
 {
   "name": "finveil-v2",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "scripts": {
     "zk:setup": "node contracts/scripts/setup.cjs",
@@ -14,7 +14,8 @@
     "build": "tsc --noEmit -p frontend/tsconfig.json && vite build --config frontend/vite.config.mjs",
     "test:crypto": "node --test frontend/src/crypto.test.mjs",
     "test:index": "node --test backend/index-store.test.mjs",
-    "test:ui": "playwright test"
+    "test:ui": "playwright test",
+    "deploy:amoy": "hardhat --config contracts/hardhat.config.cjs run contracts/scripts/deploy-amoy.cjs --network amoy"
   },
   "dependencies": {
     "@openzeppelin/contracts": "5.2.0",

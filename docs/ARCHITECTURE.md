@@ -1,18 +1,22 @@
-# Architecture
+# FinVeil v2.4 architecture
+Research-only, no real funds. Runtime verification pending.
 ```mermaid
 flowchart TD
-  Browser -->|local witnesses| Groth16
-  Browser -->|wallet transaction| Vault
-  Groth16 -->|public proof| Vault
-  Browser -->|one-time payment| StealthRegistry
-  Browser -->|grant approval| VeilKeyRegistry
-  Vault --> Indexer
-  StealthRegistry --> Indexer
-  VeilKeyRegistry --> Indexer
-  Indexer -->|public snapshots| Browser
+ Browser -->|local witness| Groth16
+ Browser -->|proof, ciphertext| Vault
+ Groth16 --> Vault
+ Vault -->|exact policy context| GrantRegistry
+ Vault -->|public events| Indexer
+ Indexer -->|encrypted announcements| Recipient
+ Recipient -->|ECDH + AES-GCM| Recipient
 ```
-Commitment = Poseidon(amount, 1, ownerKey, blind); ownerKey = Poseidon(secret, deploymentDomain); nullifier = Poseidon(secret, commitment, deploymentDomain).
-Deposit proves credential membership under the current issuer root and binds msg.value to the commitment. Spend proves input membership, ownership, and 96-bit bounded conservation. Escrow consumes an input, reserves capacity and adds exactly one of two equal-value alternatives. Buyer and oracle addresses remain public. Policy binds predicate, threshold, current root, auditor key, scope, expiry and challenge; deployment and unspent nullifier are additional public inputs. Auditor identity is bound to registered key; consumption is one-time per auditor/nonce. A ciphertext scope can be used in the policy, but the grant contract does not require consuming a policy proof. Client checks grant state and auditor key before ECDH/HKDF/AES-GCM wrapping.
+Notes commit to Poseidon(amount, assetId, ownerKey, blind). Native asset is 0; ERC-20 asset is uint160(token address). Deposit and spend enforce public asset consistency, 96-bit value bounds, and exact transfer accounting. Admin admits conventional non-rebasing tokens. The incremental Poseidon tree has depth 20 and capacity 1,048,576. Off-chain sparse path construction hashes occupied leaves and a zero ladder rather than expanding empty capacity. Issuer allowlist tree is also depth 20.
+
+A recipient creates a private note secret and separate secp256k1 viewing key. Sender receives only Poseidon ownerKey and viewing public key, creates a blinding factor, encrypts amount/asset/blind/domain/ownerKey via ephemeral ECDH, HKDF and AES-GCM. Commitment is authenticated data and envelope digest is bound in spend proof. Recipient decrypts and recomputes commitment before importing, verifies membership and unspent state. Sender cannot derive recipient spending secret. Metadata remains client-side. Authenticated exchange of receive keys is still necessary.
+
+PolicyHash = Poseidon(predicateType, thresholdAmount, ledgerMerkleRoot, auditorPubKey, scopeId, expiryTimestamp, challengeNonce). ContextHash = Poseidon(auditorPubKey, scopeId, expiryTimestamp, challengeNonce). GrantBinding = Poseidon(ContextHash, grantId, assetId). The policy verifier checks public signals against current root, unspent nullifier, deployment domain, requested asset, registered auditor, exact active approved grant, expiry, scope and challenge. Revocation makes future verification fail. Challenge consumption is auditor-wallet authenticated and one-time. Grant registry does not itself prove issuer identity or erase already decrypted data.
+
+Escrow consumes one note and reserves one insertion slot for either release or refund. Two equal-value commitments preserve asset and amount. Approvers supply separate high-entropy role/domain-bound commitments; one-time preimages authorize the release without stored approver wallet addresses. Submission addresses remain public; relaying is not built in. Release note is encrypted to recipient and announcement is emitted on creation; scanner waits until commitment actually enters the tree. Refund note remains private to initiator and requires secure backup.
 
 ## Threat model
-Assumes correct generated verifiers, uncompromised ceremony, truthful issuer and authenticated user/auditor keys. Public observers can correlate amounts, timing, depositor identity, and revealed nullifiers. No relayer or privacy-preserving transport. Wallet extensions, browser compromise, malicious issuer, lost notes, stale roots, capacity exhaustion, and out-of-band leakage remain risks. Snapshot cache holds public event data, keyed by canonical block hash and deployment. No server-side witness or private key storage.
+No production ceremony, audit, relayer, multi-note aggregate proof, persistent encrypted client wallet or confidential asset type. Deposits and withdrawals reveal amounts; public nullifiers link policy proof to future spending. Latest-root-only proofs may become stale. Issuer admission is not sanctions clearance; compromised issuers/keys, metadata leakage, timing correlation, RPC manipulation, malicious token contracts, loss of secrets and tree exhaustion remain risks. Approval capabilities are bearer secrets; preimage submissions expose transaction senders. Audit grant context does not prove an owner's legal identity. Public source may affect patent novelty.

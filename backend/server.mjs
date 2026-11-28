@@ -1,12 +1,12 @@
 import 'dotenv/config';
 import express from 'express';import cors from 'cors';import helmet from 'helmet';import {ethers} from 'ethers';import {readFile} from 'node:fs/promises';import {fileURLToPath} from 'node:url';import {SnapshotStore} from './index-store.mjs';
-const manifest=JSON.parse(await readFile(new URL('./deployment.json',import.meta.url),'utf8'));
+const manifest=JSON.parse(process.env.DEPLOYMENT_MANIFEST_JSON||await readFile(new URL('./deployment.json',import.meta.url),'utf8'));
 const provider=new ethers.JsonRpcProvider(process.env.RPC_URL||'http://127.0.0.1:8545');
 if(Number((await provider.getNetwork()).chainId)!==manifest.chainId)throw Error('Wrong RPC chain');
 const contract=name=>new ethers.Contract(manifest.contracts[name].address,manifest.contracts[name].abi,provider);
 const vault=contract('FinVeilVault'),stealth=contract('StealthRegistry'),veil=contract('VeilKeyRegistry');
 for(const c of [vault,stealth,veil])if(await provider.getCode(await c.getAddress())==='0x')throw Error('Deployment missing');
-const store=new SnapshotStore(fileURLToPath(new URL('./data/',import.meta.url)),[manifest.chainId,manifest.contracts.FinVeilVault.address]);
+const store=new SnapshotStore(process.env.INDEX_DIR||fileURLToPath(new URL('./data/',import.meta.url)),[manifest.chainId,manifest.contracts.FinVeilVault.address]);
 const app=express();app.use(helmet());app.use(cors({origin:process.env.FRONTEND_ORIGIN||'http://localhost:5173'}));app.use(express.json({limit:'128kb'}));
 const clean=x=>JSON.parse(JSON.stringify(x,(_,v)=>typeof v==='bigint'?String(v):v));
 const route=fn=>async(req,res)=>{try{res.json(clean(await fn(req)));}catch(e){res.status(400).json({error:'Request could not be verified or RPC unavailable'});}};
@@ -15,6 +15,7 @@ app.get('/health',route(async()=>({ok:true,chainId:manifest.chainId,block:await 
 app.get('/deployment',route(async()=>manifest));
 app.get('/notes',route(async()=>{const notes=await logs(vault,'NoteInserted',a=>({leaf:a[0],index:a[1],root:a[2]}));return {notes,root:await vault.root()};}));
 app.get('/announcements',route(async()=>({announcements:await logs(stealth,'Announcement',a=>({destination:a[0],ephemeralPublicKey:a[1],viewTag:a[2],memo:a[3]}))})));
+app.get('/shielded-announcements',route(async()=>({announcements:await logs(vault,'ShieldedAnnouncement',a=>({leaf:a[0],envelope:a[1]}))})));
 app.get('/audit',route(async()=>({policies:await logs(vault,'PolicyConsumed',a=>({auditor:a[0],challenge:a[1],policyHash:a[2]})),grants:await logs(veil,'Granted',a=>({id:a[0],owner:a[1],auditor:a[2],scope:a[3],expiry:a[4]})),revocations:await logs(veil,'Revoked',a=>({id:a[0]})),approvals:await logs(veil,'Approved',a=>({id:a[0]}))})));
-app.post('/verify',route(async req=>{const {auditor,a,b,c,signals,scope,threshold,challenge}=req.body;if(!ethers.isAddress(auditor)||!Array.isArray(signals)||signals.length!==10)throw Error('Invalid payload');return {valid:await vault.checkPolicy(auditor,a,b,c,signals,scope,threshold,challenge),chainId:manifest.chainId};}));
+app.post('/verify',route(async req=>{const {auditor,a,b,c,signals,scope,threshold,challenge,assetId,grantId}=req.body;if(!ethers.isAddress(auditor)||!Array.isArray(signals)||signals.length!==13)throw Error('Invalid payload');return {valid:await vault.checkPolicy(auditor,a,b,c,signals,scope,threshold,challenge,assetId,grantId),chainId:manifest.chainId};}));
 app.listen(Number(process.env.PORT||8787),'0.0.0.0',()=>console.log('FinVeil read-only indexer ready'));

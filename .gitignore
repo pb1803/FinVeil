@@ -16,3 +16,6 @@ patent-private/
 test-results/
 playwright-report/
 *.log
+
+frontend/src/config/contracts.json
+backend/config/contracts.json

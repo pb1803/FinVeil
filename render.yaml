@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: finveil-v2-indexer
+    runtime: node
+    plan: starter
+    buildCommand: npm install --omit=dev --no-audit --no-fund
+    startCommand: npm run backend
+    healthCheckPath: /health
+    disk:
+      name: index-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: INDEX_DIR
+        value: /var/data
+      - key: RPC_URL
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: DEPLOYMENT_MANIFEST_JSON
+        sync: false

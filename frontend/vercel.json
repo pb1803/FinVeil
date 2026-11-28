@@ -1,0 +1,6 @@
+{
+  "framework": "vite",
+  "installCommand": "cd .. && npm install --no-audit --no-fund",
+  "buildCommand": "cd .. && npm run build",
+  "outputDirectory": "dist"
+}
