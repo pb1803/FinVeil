@@ -21,3 +21,6 @@ Visit http://localhost:5173. Connect disposable local wallet to 31337. Load loca
  
 ## Deployment and evidence
 See docs/DEPLOYMENT.md for Amoy, Render and Vercel. GitHub Actions attempts real compilation, tests, builds, local deployment and responsive layout checks; check actual results. No verified gas/constraint counts or public addresses are claimed until logs establish them. See docs/SECURITY.md and docs/ARCHITECTURE.md for boundaries.
+
+## Wallet recovery
+The Wallet backup page maintains a session-only note inventory. Deposits, change, imported recipient notes and possible escrow refunds are retained in memory. Check each note against the live ledger before spending. Export password-encrypted backups using PBKDF2-SHA256 (600,000 iterations, fresh salt) and AES-256-GCM (fresh IV). The encrypted file stays local and can be restored only with the passphrase on the same deployment. It does not back up the connected external wallet's seed phrase. Back up before navigating away or closing the browser; there is no automatic disk persistence of plaintext secrets. Browser and backup tests must pass in CI before use.

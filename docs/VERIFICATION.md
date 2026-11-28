@@ -13,3 +13,6 @@
 - Overall conclusion: failure, not green.
 ## Remediation and new branch
 Pin CI runner to ubuntu-24.04, provide browser assert dependency, lazy-load heavy proof libraries, and add real wallet-driven E2E. Depth-20 circuits and ERC20/active grant/encrypted note flows are separate upgraded code; baseline measurements do not establish their performance or correctness. Fresh CI must compile the new circuits and measure gas/constraint counts. No deployed addresses claimed until deployment receipts exist. Public hosting and testnet deployment are not verified.
+
+## Run #4: depth-20 implementation (6d9ab5e)
+[CI logs](https://github.com/pb1803/FinVeil/actions/runs/46120069764): dependency install, circuit setup, Solidity compile, frontend build, local deployment, seeding and API smoke tests succeeded. Hardhat 11 passed; crypto 3 passed; indexer 1 passed. Browser 4 passed, 1 failed at wallet assertion due to lowercase/checksum formatting. The remaining browser journey was not executed. Circuit constraints: Deposit 13,035; Spend 15,512; Policy 15,204. Measured native deposit 1,419,187–1,419,259 gas; native spend 1,742,355; ERC20 deposit 1,090,552; ERC20 spend 1,135,081; escrow open 551,500; settle 808,779; policy consumption 356,468. Temporary local deployment only. Address comparison has been corrected; new encrypted backup/inventory tests require a fresh CI run.
