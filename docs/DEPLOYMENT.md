@@ -1,0 +1,4 @@
+# Deployment
+Local setup is documented in README. Deployment writes frontend/public/deployment.json and backend/deployment.json with chain ID, address, ABI, transaction hash and measured deployment gas. Seed creates frontend/public/demo-credential.json for local use only.
+
+Amoy chain 80002 or Sepolia chain 11155111: configure RPC and a dedicated funded test wallet in .env, set corresponding VITE_CHAIN_ID, VITE_RPC_URL, RPC_URL. Only after reviewing circuits, keys and ceremony, explicitly opt in with ALLOW_TESTNET_DEPLOYMENT=true and run npm run deploy -- --network amoy (or sepolia). Never deploy development keys for real funds. Do not run local seed on public networks. No public addresses have been verified. Keep secrets and generated credentials out of Git. Backend Dockerfile requires the deployment manifest; mount it and persistent backend/data at runtime. Build frontend after deployment export.

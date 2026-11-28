@@ -1,0 +1,2 @@
+# Migration audit
+Original prototype had a network-specific encrypted runtime, local fallback scoring, unconditional AML success, placeholder verification, server signer identity mismatches, and transient data stores. This branch replaces the application tree rather than layering a second incompatible UI on top. Original master and history are preserved. The new branch has a single note vault, real-proof interfaces and a read-only persistent snapshot indexer. Runtime verification remains outstanding.

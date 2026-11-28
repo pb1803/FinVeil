@@ -1,0 +1,54 @@
+name: FinVeil verification
+on:
+  push:
+    branches: [finveil-v2]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run test:index
+      - run: npm run test:crypto
+      - run: npm run zk:setup
+      - run: npm run compile
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Local deployment and API smoke tests
+        run: |
+          set -euo pipefail
+          npm run node > /tmp/finveil-node.log 2>&1 &
+          NODE_PID=$!
+          trap 'kill "$NODE_PID" "${BACKEND_PID:-}" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}' http://127.0.0.1:8545 >/dev/null; then break; fi
+            sleep 1
+          done
+          npm run deploy -- --network localhost
+          npm run seed
+          npm run backend > /tmp/finveil-backend.log 2>&1 &
+          BACKEND_PID=$!
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8787/health; then break; fi
+            sleep 1
+          done
+          for endpoint in health deployment notes announcements audit; do curl -fsS "http://127.0.0.1:8787/$endpoint"; done
+          npm run test:ui
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-evidence
+          path: |
+            test-results/
+            backend/deployment.json
+            /tmp/finveil-node.log
+            /tmp/finveil-backend.log
