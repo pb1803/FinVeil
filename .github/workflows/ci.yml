@@ -30,6 +30,8 @@ jobs:
           mkdir -p evidence
           npm test 2>&1 | tee evidence/hardhat-tests.log
       - run: npm run build
+      - name: Build backend container
+        run: docker build -f backend/Dockerfile -t finveil-ci-backend .
       - run: npx playwright install --with-deps chromium
       - name: Local deployment and API smoke tests
         run: |
@@ -50,6 +52,10 @@ jobs:
             sleep 1
           done
           for endpoint in health deployment notes announcements shielded-announcements audit spent-history issuer-roots; do curl -fsS "http://127.0.0.1:8787/$endpoint"; done
+          docker run --rm -d --name finveil-ci-backend --network host -e PORT=8788 -e RPC_URL=http://127.0.0.1:8545 -v "$PWD/backend/deployment.json:/app/backend/deployment.json:ro" finveil-ci-backend
+          trap 'docker rm -f finveil-ci-backend >/dev/null 2>&1 || true; kill "$NODE_PID" "${BACKEND_PID:-}" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8788/health; then break; fi; sleep 1; done
+          curl -fsS http://127.0.0.1:8788/health
           npm run test:ui
       - uses: actions/upload-artifact@v4
         if: always()

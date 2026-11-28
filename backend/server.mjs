@@ -1,11 +1,12 @@
 import 'dotenv/config';
 import express from 'express';import cors from 'cors';import helmet from 'helmet';import {ethers} from 'ethers';import {readFile} from 'node:fs/promises';import {fileURLToPath} from 'node:url';import {SnapshotStore} from './index-store.mjs';
-const manifest=JSON.parse(process.env.DEPLOYMENT_MANIFEST_JSON||await readFile(new URL('./deployment.json',import.meta.url),'utf8'));
+const manifestRaw=process.env.DEPLOYMENT_MANIFEST_JSON||await readFile(new URL('./deployment.json',import.meta.url),'utf8').catch(()=>{throw Error('Deployment manifest missing: export contracts or set DEPLOYMENT_MANIFEST_JSON');});
+const manifest=JSON.parse(manifestRaw);if(!manifest?.contracts?.AggregatePolicyGate)throw Error('Expected v2.5 deployment manifest with aggregate gate');if(process.env.RENDER==='true'&&(!process.env.RPC_URL||!process.env.FRONTEND_ORIGIN))throw Error('Render requires RPC_URL and FRONTEND_ORIGIN');
 const provider=new ethers.JsonRpcProvider(process.env.RPC_URL||'http://127.0.0.1:8545');
 if(Number((await provider.getNetwork()).chainId)!==manifest.chainId)throw Error('Wrong RPC chain');
 const contract=name=>new ethers.Contract(manifest.contracts[name].address,manifest.contracts[name].abi,provider);
 const vault=contract('FinVeilVault'),stealth=contract('StealthRegistry'),veil=contract('VeilKeyRegistry');
-for(const c of [vault,stealth,veil])if(await provider.getCode(await c.getAddress())==='0x')throw Error('Deployment missing');
+for(const c of [vault,stealth,veil,contract('AggregatePolicyGate')])if(await provider.getCode(await c.getAddress())==='0x')throw Error('Deployment missing');
 const store=new SnapshotStore(process.env.INDEX_DIR||fileURLToPath(new URL('./data/',import.meta.url)),[manifest.chainId,manifest.contracts.FinVeilVault.address]);
 const app=express();app.use(helmet());app.use(cors({origin:process.env.FRONTEND_ORIGIN||'http://localhost:5173'}));app.use(express.json({limit:'128kb'}));
 const clean=x=>JSON.parse(JSON.stringify(x,(_,v)=>typeof v==='bigint'?String(v):v));

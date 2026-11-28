@@ -27,3 +27,5 @@ The Wallet backup page maintains a session-only note inventory. Deposits, change
 
 ## Extended research features
 Proof Studio supports exactly three same-asset notes via AggregatePolicy, with hidden selected nullifiers and authenticated complete spent history up to 32 spends. Beyond that bound it rejects aggregate verification without stopping the vault. No multi-asset conversion or credit score is asserted. Certificates are wallet-signed proof packages with live-state checks, QR links and audit reports; a signature authenticates the package signer, not a regulated issuer or legal identity. Role views expose auditor grants and issuer-root administration. QR receiving uses public meta-addresses and file-based QR scanning. Guided mode shows real telemetry, requires connected funded wallet and deployed chain; no automatic public credentials or two-minute guarantee.
+
+Quick local launch after npm install: npm run demo:local. This is a foreground local-only launcher; stop it with Ctrl+C. A connected disposable wallet is still required for real deposits. Guided mode can create three local test notes on explicit approval.
