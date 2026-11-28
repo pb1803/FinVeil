@@ -296,7 +296,7 @@ contract FinVeilVault {
         } else if (checkId == CheckId.AgeAbove18 || checkId == CheckId.AgeAbove21) {
             pass = FHE.lte(k.dobEncoded, FHE.asEuint32(dobCutoff));
         } else if (checkId == CheckId.AMLCheckPass) {
-            pass = FHE.asEbool(true);
+            revert("AML verification unavailable");
         } else {
             revert("Invalid checkId");
         }

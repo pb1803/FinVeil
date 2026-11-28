@@ -50,6 +50,11 @@ router.post("/verify", async (req: Request, res: Response) => {
       return;
     }
 
+    if (checkId === 3) {
+      res.status(501).json({ error: "AML verification is unavailable; a trusted attestation verifier is required." });
+      return;
+    }
+
     const kyc = getKYC(user!.sub);
     if (!kyc) {
       res.status(400).json({ error: "No KYC record found. Submit KYC first." });
@@ -64,8 +69,6 @@ router.post("/verify", async (req: Request, res: Response) => {
       const cutoff = checkId === 1 ? 18 : 21;
       const dob = parseInt(kyc.fields.dobEncoded, 10);
       passed = !isNaN(dob) && (now.getFullYear() - Math.floor(dob / 10000)) >= cutoff;
-    } else if (checkId === 3) {
-      passed = true;
     }
 
     const sessionId = uuid();
