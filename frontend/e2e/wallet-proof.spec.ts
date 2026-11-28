@@ -32,9 +32,9 @@ test('real local wallet journey: deposit, encrypted split, scan, grant proof and
  const field=(name:string)=>page.getByLabel(name,{exact:true});
  const status=async(value:string)=>expect(page.getByRole('status').filter({hasText:value})).toBeVisible({timeout:180000});
  const confirm=async()=>status('Confirmed');
- const select=async(index:number)=>{await page.evaluate(addr=>(window as any).__finveilSelect(addr),accounts[index]);await expect(page.locator('.wallet')).toContainText(accounts[index].slice(0,6),{timeout:15000});};
+ const select=async(index:number)=>{await page.evaluate(addr=>(window as any).__finveilSelect(addr),accounts[index]);await expect(page.locator('.wallet')).toContainText(accounts[index].slice(0,6),{timeout:15000,ignoreCase:true});};
  await expect(page.locator('.notice')).toContainText('Deployment loaded',{timeout:30000});
- await action('Connect wallet');await expect(page.locator('.wallet')).toContainText(accounts[0].slice(0,6));
+ await action('Connect wallet');await expect(page.locator('.wallet')).toContainText(accounts[0].slice(0,6),{timeout:15000,ignoreCase:true});
  await go('Stealth payments');await action('Generate shielded identity');await expect(field('Public shielded receive meta-address')).not.toHaveValue('',{timeout:30000});
  await go('Shielded wallet');await action('Load local demo credential');await status('Loaded public local demo credential');
  await field('Amount (asset units)').fill('0.01');await action('Deposit with proof');await confirm();
