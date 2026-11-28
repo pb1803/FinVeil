@@ -18,6 +18,8 @@ contract FinVeilVault is AccessControl,Pausable,ReentrancyGuard {
  bytes32 public constant ISSUER_ROLE=keccak256("ISSUER_ROLE");
  IHash2 public immutable hasher; IVerify5 public immutable depositVerifier; IVerify11 public immutable spendVerifier; IVerify13 public immutable policyVerifier; VeilKeyRegistry public immutable grants;
  uint256 public immutable domain; uint256 public root; uint256 public allowRoot; uint256 public count; uint256 public reservedSlots;
+ uint256 public spentHistoryRoot; uint256 public spentCount;
+ mapping(uint256=>bool) public issuerRoots;
  uint256[20] private zeros; uint256[20] private frontier;
  mapping(uint256=>bool) public commitments; mapping(uint256=>bool) public spent; mapping(uint256=>bool) public reserved;
  mapping(uint256=>bool) public depositEnabled; mapping(uint256=>uint256) public liabilities;
@@ -28,7 +30,7 @@ contract FinVeilVault is AccessControl,Pausable,ReentrancyGuard {
  error Invalid(); error InvalidProof(); error TransferFailed();
  event NoteInserted(uint256 indexed leaf,uint256 indexed index,uint256 root);
  event ShieldedAnnouncement(uint256 indexed leaf,bytes envelope);
- event AllowRootChanged(uint256 indexed root); event NoteSpent(uint256 indexed nullifier);
+ event AllowRootChanged(uint256 indexed root); event IssuerRootStatus(uint256 indexed root,bool active); event NoteSpent(uint256 indexed nullifier);
  event AssetConfigured(uint256 indexed assetId,bool enabled);
  event EscrowOpened(uint256 indexed id,uint256 releaseLeaf,uint256 refundLeaf,uint64 deadline);
  event EscrowClosed(uint256 indexed id,bool released); event PolicyConsumed(address indexed auditor,uint256 indexed challenge,uint256 policyHash);
@@ -41,14 +43,16 @@ contract FinVeilVault is AccessControl,Pausable,ReentrancyGuard {
   uint256 z;for(uint256 i;i<DEPTH;i++){zeros[i]=z;z=hasher.poseidon([z,z]);}root=z;
  }
  function setPaused(bool v) external onlyRole(DEFAULT_ADMIN_ROLE){if(v)_pause();else _unpause();}
- function setAllowRoot(uint256 r) external onlyRole(ISSUER_ROLE){if(r>=FIELD)revert Invalid();allowRoot=r;emit AllowRootChanged(r);}
+ function setAllowRoot(uint256 r) external onlyRole(ISSUER_ROLE){if(r>=FIELD)revert Invalid();if(allowRoot!=0){issuerRoots[allowRoot]=false;emit IssuerRootStatus(allowRoot,false);}allowRoot=r;if(r!=0){issuerRoots[r]=true;emit IssuerRootStatus(r,true);}emit AllowRootChanged(r);}
+ function addIssuerRoot(uint256 r) external onlyRole(ISSUER_ROLE){if(r==0||r>=FIELD)revert Invalid();issuerRoots[r]=true;emit IssuerRootStatus(r,true);}
+ function revokeIssuerRoot(uint256 r) external onlyRole(ISSUER_ROLE){issuerRoots[r]=false;if(allowRoot==r)allowRoot=0;emit IssuerRootStatus(r,false);}
  /// @notice Only reviewed, non-rebasing, conventional ERC-20s should be admitted. Disabling deposits never disables withdrawals.
  function setAsset(address token,bool enabled) external onlyRole(DEFAULT_ADMIN_ROLE){if(token==address(0)||token.code.length==0)revert Invalid();uint256 id=uint256(uint160(token));depositEnabled[id]=enabled;emit AssetConfigured(id,enabled);}
  function registerAuditorKey(uint256 key) external {if(key==0||key>=FIELD)revert Invalid();uint256 k=hasher.poseidon([uint256(uint160(msg.sender)),key]);auditorKey[msg.sender]=k;emit AuditorRegistered(msg.sender,k);}
  function _fresh(uint256 leaf) private view returns(bool){return leaf>0&&leaf<FIELD&&!commitments[leaf]&&!reserved[leaf];}
  function _insert(uint256 leaf) private {if(!_fresh(leaf)||count+reservedSlots>=CAPACITY)revert Invalid();commitments[leaf]=true;uint256 x=leaf;uint256 idx=count;for(uint256 i;i<DEPTH;i++){if(idx%2==0){frontier[i]=x;x=hasher.poseidon([x,zeros[i]]);}else{x=hasher.poseidon([frontier[i],x]);}idx/=2;}root=x;emit NoteInserted(leaf,count++,root);}
  function deposit(uint256[2] calldata a,uint256[2][2] calldata b,uint256[2] calldata c,uint256[5] calldata s) external payable nonReentrant whenNotPaused {
-  uint256 value=s[0];uint256 asset=s[4];if(value==0||value>=2**96||s[2]!=allowRoot||allowRoot==0||s[3]!=domain||asset>type(uint160).max||!depositEnabled[asset]||!_fresh(s[1]))revert Invalid();
+  uint256 value=s[0];uint256 asset=s[4];if(value==0||value>=2**96||!issuerRoots[s[2]]||s[2]==0||s[3]!=domain||asset>type(uint160).max||!depositEnabled[asset]||!_fresh(s[1]))revert Invalid();
   if(!depositVerifier.verifyProof(a,b,c,s))revert InvalidProof();
   if(asset==0){if(msg.value!=value)revert Invalid();}else{if(msg.value!=0)revert Invalid();IERC20 token=IERC20(address(uint160(asset)));uint256 beforeBalance=token.balanceOf(address(this));token.safeTransferFrom(msg.sender,address(this),value);if(token.balanceOf(address(this))!=beforeBalance+value)revert Invalid();}
   liabilities[asset]+=value;_insert(s[1]);
@@ -58,7 +62,7 @@ contract FinVeilVault is AccessControl,Pausable,ReentrancyGuard {
  function approvalCommitment(uint8 role,bytes32 secret) public view returns(bytes32){return keccak256(abi.encode(domain,role,secret));}
  function _spend(uint256[2] calldata a,uint256[2][2] calldata b,uint256[2] calldata c,uint256[11] calldata s) private {
   if(s[1]!=root||s[2]==0||spent[s[2]]||s[9]!=domain||s[10]>type(uint160).max||!spendVerifier.verifyProof(a,b,c,s))revert InvalidProof();
-  spent[s[2]]=true;emit NoteSpent(s[2]);
+  spent[s[2]]=true;spentHistoryRoot=hasher.poseidon([spentHistoryRoot,s[2]]);spentCount++;emit NoteSpent(s[2]);
  }
  function transferNote(uint256[2] calldata a,uint256[2][2] calldata b,uint256[2] calldata c,uint256[11] calldata s,bytes calldata envelope) external nonReentrant whenNotPaused {
   if(s[7]!=0||s[8]!=envelopeContext(envelope)||envelope.length>4096||(envelope.length!=0&&s[3]==0)||s[6]>type(uint160).max||(s[5]==0?s[6]!=0:s[6]==0))revert Invalid();

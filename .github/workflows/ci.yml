@@ -49,7 +49,7 @@ jobs:
             if curl -fsS http://127.0.0.1:8787/health; then break; fi
             sleep 1
           done
-          for endpoint in health deployment notes announcements shielded-announcements audit; do curl -fsS "http://127.0.0.1:8787/$endpoint"; done
+          for endpoint in health deployment notes announcements shielded-announcements audit spent-history issuer-roots; do curl -fsS "http://127.0.0.1:8787/$endpoint"; done
           npm run test:ui
       - uses: actions/upload-artifact@v4
         if: always()
