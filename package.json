@@ -33,7 +33,10 @@
     "snarkjs": "0.7.5",
     "viem": "2.23.5",
     "wagmi": "2.14.11",
-    "assert": "2.1.0"
+    "assert": "2.1.0",
+    "poseidon-lite": "0.3.0",
+    "qrcode": "1.5.4",
+    "jsqr": "1.4.0"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-ethers": "3.0.8",
@@ -49,6 +52,7 @@
     "vite": "6.1.0",
     "solc": "0.8.27",
     "tailwindcss": "4.0.9",
-    "@tailwindcss/vite": "4.0.9"
+    "@tailwindcss/vite": "4.0.9",
+    "@types/qrcode": "1.5.5"
   }
 }

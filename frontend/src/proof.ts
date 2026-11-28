@@ -1,6 +1,6 @@
 import {merkle} from './crypto.mjs';
-let instance:Promise<any>|undefined;
-export async function hasher(){const p=await(instance??=import('circomlibjs').then(m=>m.buildPoseidon()));return (...values:bigint[])=>BigInt(p.F.toString(p(values)));}
+import {poseidon2,poseidon3,poseidon4,poseidon7} from 'poseidon-lite';
+export async function hasher(){return (...values:bigint[]):bigint=>{switch(values.length){case 2:return poseidon2(values);case 3:return poseidon3(values);case 4:return poseidon4(values);case 7:return poseidon7(values);default:throw Error('Unsupported Poseidon arity');}};}
 export type Note={amount:string;secret:string;blind:string;domain:string;assetId:string};
 export type RecipientNote=Omit<Note,'secret'>&{ownerKey:string};
 export async function noteFields(note:Note|RecipientNote){const h=await hasher(),key='secret' in note?h(BigInt(note.secret),BigInt(note.domain)):BigInt(note.ownerKey);const commitment=h(BigInt(note.amount),BigInt(note.assetId),key,BigInt(note.blind));return {key,commitment,nullifier:'secret' in note?h(BigInt(note.secret),commitment,BigInt(note.domain)):0n};}
