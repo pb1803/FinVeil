@@ -1,7 +1,7 @@
 pragma circom 2.1.6;
 include "Common.circom";
 template Deposit(depth) {
- signal input amount; signal input assetId; signal input commitment; signal input allowRoot; signal input domain;
+ signal input amount; signal input commitment; signal input allowRoot; signal input domain; signal input assetId;
  signal input secret; signal input blind; signal input attestationSalt;
  signal input siblings[depth]; signal input directions[depth];
  component n=OwnedNote(); n.amount<==amount; n.assetId<==assetId; n.secret<==secret; n.blind<==blind; n.domain<==domain; n.leaf===commitment;

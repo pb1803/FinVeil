@@ -18,9 +18,17 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run test:index
       - run: npm run test:crypto
-      - run: npm run zk:setup
+      - name: Compile circuits and development ceremony
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          npm run zk:setup 2>&1 | tee evidence/zk-setup.log
       - run: npm run compile
-      - run: npm test
+      - name: Real-proof contract tests and gas
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          npm test 2>&1 | tee evidence/hardhat-tests.log
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Local deployment and API smoke tests
@@ -49,6 +57,8 @@ jobs:
           name: verification-evidence
           path: |
             test-results/
+            evidence/
+            package-lock.json
             backend/deployment.json
             backend/config/contracts.json
             frontend/src/config/contracts.json

@@ -15,7 +15,8 @@
     "test:crypto": "node --test frontend/src/crypto.test.mjs",
     "test:index": "node --test backend/index-store.test.mjs",
     "test:ui": "playwright test",
-    "deploy:amoy": "hardhat --config contracts/hardhat.config.cjs run contracts/scripts/deploy-amoy.cjs --network amoy"
+    "deploy:amoy": "hardhat --config contracts/hardhat.config.cjs run contracts/scripts/deploy-amoy.cjs --network amoy",
+    "verify:amoy": "node contracts/scripts/verify-amoy.cjs"
   },
   "dependencies": {
     "@openzeppelin/contracts": "5.2.0",
