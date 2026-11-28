@@ -16,3 +16,5 @@ Vercel root=frontend with files outside root enabled. Set SPA rewrites as in fro
 
 ## One-command local demonstration
 From a fresh clone, run npm install then npm run demo:local. This starts local services, compiles/generates missing development artifacts, deploys, and seeds a public local credential. Open http://localhost:5173, connect a disposable local wallet, enable Guided Demo Mode and select Seed three local demo notes. The wallet must approve each real transaction. Do not use this launcher or public local credential on Amoy. Public testnet and hosted deployments require real account configuration.
+
+Local Vite development uses loopback-only same-origin /local-rpc and /local-api proxies to Hardhat and the backend. Do not expose the Vite dev server or unlocked Hardhat accounts to public networks. Hosted builds still use configured public RPC and API URLs.

@@ -1,7 +1,8 @@
 import {ethers} from 'ethers';
 const N=BigInt('0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141');
 export const FIELD=21888242871839275222246405745257275088548364400416034343698204186575808495617n;
-export function randomField(){let n;do{n=BigInt(ethers.hexlify(ethers.randomBytes(32)));}while(n===0n||n>=FIELD);return n.toString();}
+function randomScalar(limit){let n;do{n=BigInt(ethers.hexlify(globalThis.crypto.getRandomValues(new Uint8Array(32))));}while(n===0n||n>=limit);return n;}
+export function randomField(){return randomScalar(FIELD).toString();}
 export function newNote(amount,domain,secret=randomField(),assetId=0n){return {amount:String(amount),domain:String(domain),secret:String(secret),blind:randomField(),assetId:String(assetId)};}
 const scalar=x=>ethers.toBeHex(x,32);
 export function newStealthIdentity(){const spend=ethers.Wallet.createRandom(),view=ethers.Wallet.createRandom();return {spend:spend.privateKey,view:view.privateKey,meta:{spend:spend.signingKey.compressedPublicKey,view:view.signingKey.compressedPublicKey}};}
@@ -23,7 +24,7 @@ export async function sealMetadata(text){const key=crypto.getRandomValues(new Ui
 export async function releaseMetadata(record,auditorPublic,grantId){const eph=await newAuditorKey();const k=await wrapKey(eph.privateKey,auditorPublic,record.scope);const iv=crypto.getRandomValues(new Uint8Array(12));const wrapped=await subtle().encrypt({name:'AES-GCM',iv,additionalData:bytes(grantId)},k,bytes(record.key));return {scope:record.scope,iv:record.iv,ciphertext:record.ciphertext,grantId,ephemeral:eph.publicKey,wrapIv:hex(iv),wrapped:hex(new Uint8Array(wrapped))};}
 export async function openMetadata(bundle,privateKey){if(ethers.keccak256(ethers.concat([bundle.iv,bundle.ciphertext]))!==bundle.scope)throw Error('Scope mismatch');const key=await wrapKey(privateKey,bundle.ephemeral,bundle.scope);const raw=await subtle().decrypt({name:'AES-GCM',iv:bytes(bundle.wrapIv),additionalData:bytes(bundle.grantId)},key,bytes(bundle.wrapped));const k=await subtle().importKey('raw',raw,'AES-GCM',false,['decrypt']);return dec.decode(await subtle().decrypt({name:'AES-GCM',iv:bytes(bundle.iv)},k,bytes(bundle.ciphertext)));}
 
-export function newShieldedIdentity(hash,domain){const secret=randomField(),view=ethers.Wallet.createRandom();return {secret,view:view.privateKey,meta:{ownerKey:String(hash(BigInt(secret),BigInt(domain))),view:view.signingKey.compressedPublicKey,domain:String(domain)}};}
+export function newShieldedIdentity(hash,domain){const secret=randomField(),view=new ethers.SigningKey(scalar(randomScalar(N)));return {secret,view:view.privateKey,meta:{ownerKey:String(hash(BigInt(secret),BigInt(domain))),view:view.compressedPublicKey,domain:String(domain)}};}
 async function noteCipherKey(privateKey,publicKey,commitment,domain){
  const shared=new ethers.SigningKey(privateKey).computeSharedSecret(publicKey);
  const material=await subtle().importKey('raw',bytes(shared),'HKDF',false,['deriveKey']);

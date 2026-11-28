@@ -19,3 +19,26 @@ Pin CI runner to ubuntu-24.04, provide browser assert dependency, lazy-load heav
 
 ## Run #6 (1d26ec3)
 11 Hardhat, 6 crypto/backup, 1 indexer, 4 responsive checks passed. Local deployment and API checks succeeded. Wallet E2E connected successfully after checksum fix but timed out at receive identity generation. Browser Poseidon replacement and diagnostics were added; fresh CI required for this and the new features. No later pass claimed.
+
+## Run #9 (8de2d95) — v2.5 benchmark baseline, 2026-11-28
+[Completed CI](https://github.com/pb1803/FinVeil/actions/runs/46127614934). Overall failure: wallet browser test timed out after 60 seconds waiting for public receive meta-address. Wallet connected; later browser steps were not reached. All preceding stages succeeded, including all four circuits/development ceremonies, Solidity, production build, Docker build, local deployment/API and container health checks. Hardhat 12/12, crypto 9/9, indexer 1/1, responsive 4/4, wallet E2E 0/1. Aggregate contract tests passed; no aggregate browser execution yet.
+
+| Circuit | R1CS constraints |
+|---|---:|
+| Deposit | 13,035 |
+| Spend | 15,512 |
+| Policy | 15,204 |
+| AggregatePolicy (O2) | 27,313 |
+
+| Operation | Gas |
+|---|---:|
+| Native deposit | 1,419,299–1,419,335 |
+| Native spend with partial withdrawal | 1,816,459 |
+| ERC20 deposit | 1,090,616 |
+| ERC20 spend with partial withdrawal | 1,209,100 |
+| Escrow open | 628,077 |
+| Escrow settle | 808,801 |
+| Single policy consumption | 356,476 |
+| Aggregate verification (estimate, not receipt) | 355,120 |
+
+No individual proving timings, separate grant/revoke or full withdrawal receipt gas were logged in this run. Subsequent tests instrument these with performance.now() around successful fullProve and gasUsed from mined receipts, including a transaction to the read-only aggregate gate. Results depend on runner, ledger occupancy, calldata and witness. The previous logs did not identify root cause of the browser timeout; local same-origin dev proxy, bounded request timeouts and direct secp256k1 random key generation are corrective measures requiring fresh verification. The extended E2E explicitly checks both proof types, certificate QR/download, signed audit report and post-revocation rejection. Do not claim a green CI until that run passes.

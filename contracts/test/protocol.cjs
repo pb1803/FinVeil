@@ -5,7 +5,7 @@ describe('FinVeil depth-20 real proof integration',function(){
  const deploy=async(name,args=[])=>{const c=await ethers.deployContract(name,args);await c.waitForDeployment();return c;};
  const tree=(values,idx)=>crypto.merkle(values,h,idx,20);
  const credentialPath=leaf=>{const siblings=[],directions=[];let z=0n,r=leaf;for(let i=0;i<20;i++){siblings.push(z);directions.push(0);r=h(r,z);z=h(z,z);}return {root:r,siblings,directions};};
- const proof=async(name,input)=>{const p=await groth16.fullProve(stringify(input),path.join(dir,name+'_js/'+name+'.wasm'),path.join(dir,name+'.zkey'));return JSON.parse('['+await groth16.exportSolidityCallData(p.proof,p.publicSignals)+']');};
+ const proof=async(name,input)=>{const started=performance.now();const p=await groth16.fullProve(stringify(input),path.join(dir,name+'_js/'+name+'.wasm'),path.join(dir,name+'.zkey'));console.log('PROVE_MS '+name+' '+Math.round(performance.now()-started));return JSON.parse('['+await groth16.exportSolidityCallData(p.proof,p.publicSignals)+']');};
  const gas=async(label,tx)=>console.log(label+' gas:',String((await tx.wait()).gasUsed));
  before(async()=>{[admin,alice,bob,oracle]=await ethers.getSigners();const p=await buildPoseidon();h=(...x)=>BigInt(p.F.toString(p(x)));crypto=await import('../../frontend/src/crypto.mjs');});
  const depositProof=async(assetId,blindValue=blind)=>{const commitment=h(amount,assetId,owner,blindValue),t=credentialPath(h(owner,999n));return proof('Deposit',{amount,assetId,commitment,allowRoot:t.root,domain,secret,blind:blindValue,attestationSalt:999n,siblings:t.siblings,directions:t.directions});};
