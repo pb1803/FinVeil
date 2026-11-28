@@ -1,4 +1,15 @@
-# Verification
-Original GitHub Actions run #1 (46119451257) reported dependency installation, index-store and crypto test steps successful; ZK setup was still running at inspection. Logs returned HTTP 404 while in progress. These results apply to the previous commit only. New depth-20, asset, policy and encryption integration tests are authored and require a fresh workflow run. Gas and circuit constraint counts must come from actual logs, never estimates. Public testnet and hosted deployment are not confirmed. See Actions.
-
-Run #1 subsequently reported successful circuit setup, Solidity compilation, Hardhat tests and frontend build. These are the original depth-8 commit's results, not evidence for depth-20.
+# Verification evidence
+## Baseline: Run #1, commit f5094d5 (original depth-8 native ledger)
+[Run logs](https://github.com/pb1803/FinVeil/actions/runs/46119451257).
+- npm install: success.
+- Index test: 1 passed, 0 failed.
+- Crypto tests: 2 passed, 0 failed.
+- Circom and Groth16 development setup: success. Deposit 10,794; Spend 8,789; Policy 7,462 constraints.
+- Solidity compilation: success.
+- Hardhat: 9 passed, 0 failed in 15 seconds.
+- Baseline gas: native deposit 735,246–735,282; partial spend 924,173.
+- TypeScript and Vite production build: success (Vite 7.17s; browser assert externalization and large bundle warnings).
+- Browser installation: failed, Playwright 1.51.1 does not support Ubuntu 26.04 x64. Local deployment and browser tests were skipped.
+- Overall conclusion: failure, not green.
+## Remediation and new branch
+Pin CI runner to ubuntu-24.04, provide browser assert dependency, lazy-load heavy proof libraries, and add real wallet-driven E2E. Depth-20 circuits and ERC20/active grant/encrypted note flows are separate upgraded code; baseline measurements do not establish their performance or correctness. Fresh CI must compile the new circuits and measure gas/constraint counts. No deployed addresses claimed until deployment receipts exist. Public hosting and testnet deployment are not verified.

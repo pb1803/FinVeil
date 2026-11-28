@@ -7,3 +7,5 @@ Set AMOY_RPC_URL, DEPLOYER_PRIVATE_KEY (dedicated funded test wallet only), RPC_
  
 ## Hosted deployment
 Render blueprint: configure RPC_URL, FRONTEND_ORIGIN, DEPLOYMENT_MANIFEST_JSON (contents of exported manifest), deploy backend. Paid persistent disk is configured; review cost before enabling. Vercel: set project root to frontend and enable access to files outside root; set VITE_API_URL, VITE_RPC_URL, VITE_CHAIN_ID and VITE_ARTIFACT_BASE_URL. Host the exact matching public WASM/zkey artifacts from the deployment ceremony on a trusted HTTPS static host with CORS; use its /zk base URL. Do not generate an unrelated ceremony in Vercel. The frontend obtains the public manifest from backend. Hosted build does not deploy contracts. No live hosting credentials were provided.
+
+CI pins Ubuntu 24.04 for compatibility with Playwright 1.51.1. Browser test wallet is an EIP-1193 bridge to actual unlocked local Hardhat accounts, not a real wallet extension or public testnet; no real funds.
