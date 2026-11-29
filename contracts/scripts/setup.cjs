@@ -1,6 +1,6 @@
 const {execFileSync}=require('node:child_process');const fs=require('node:fs');const path=require('node:path');const {randomBytes}=require('node:crypto');
 const root=path.resolve(__dirname,'../..');process.chdir(root);const dir='contracts/zk-build';const gen='contracts/contracts/generated';const pub='frontend/public/zk';const backend='backend/zk';for(const p of [dir,gen,pub,backend])fs.mkdirSync(p,{recursive:true});
-function run(bin,args){execFileSync(path.join(root,'node_modules','.bin',bin+(process.platform==='win32'?'.cmd':'')),args,{stdio:'inherit',shell:process.platform==='win32'});}
+function run(bin,args){if(bin==='circom2'&&process.env.CIRCOM){execFileSync(path.resolve(process.env.CIRCOM),args,{stdio:'inherit',shell:false});return;}execFileSync(path.join(root,'node_modules','.bin',bin+(process.platform==='win32'?'.cmd':'')),args,{stdio:'inherit',shell:process.platform==='win32'});}
 const s=(...args)=>run('snarkjs',args);const p=n=>dir+'/'+n;const circuits=['Deposit','Spend','Policy','AggregatePolicy'];
 for(const name of circuits){run('circom2',['contracts/circuits/'+name+'.circom','--r1cs','--wasm','--sym',...(name==='AggregatePolicy'?['--O2']:[]),'-l','contracts/circuits','-l','node_modules','-o',dir]);s('r1cs','info',p(name+'.r1cs'));}
 // Development ceremony ONLY; never use for real funds.
