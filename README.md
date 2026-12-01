@@ -1,3 +1,13 @@
+# FinVeil v2.5 — Local presentation
+
+**One command:** With Node.js 22 installed (WSL recommended on Windows), stop any other processes using 8545, 8787 or 5173, then run `npm run demo:ready`. It installs dependencies on a fresh clone, generates development-only proof artifacts if missing, compiles, deploys and seeds the loopback Hardhat chain, and starts the indexer and Vite. Keep the terminal open. First-run ZK setup takes longer than later launches.
+
+Open http://127.0.0.1:5173/?simple=1. Choose automatic signing for disposable local accounts, or connect MetaMask account #0 on chain 31337 (RPC http://127.0.0.1:8545). Never use real funds. The simplified app provides shielded wallet, private demo recipient transfer, selected-note eligibility proof, Veil Key revocation and escrow. Click **Run complete real blockchain demo** for the genuine sequence. Advanced tools remain available. Note inventory is session-local; use encrypted backup before refreshing. Hardhat chain state is ephemeral. The recipient, auditor and approver are local demonstration roles, not independent production operators.
+
+[Hosted interactive simulation](https://finveil-privacy-demo.onrender.com/) is independent of the local blockchain; its local app link opens the real interface on the same computer. Do not expose the unlocked Hardhat RPC to the internet. This is an unaudited research prototype.
+
+---
+
 # FinVeil v2.4
 An experimental standard-EVM financial privacy research protocol: variable-value native/ERC20 notes, depth-20 incremental Poseidon ledger, real Groth16 proofs, encrypted shielded note delivery, stealth payments, context-bound compliance grants and commitment escrow. **Unaudited: never use real funds.**
  

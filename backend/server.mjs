@@ -2,7 +2,7 @@ import 'dotenv/config';
 import express from 'express';import cors from 'cors';import helmet from 'helmet';import {ethers} from 'ethers';import {readFile} from 'node:fs/promises';import {fileURLToPath} from 'node:url';import {SnapshotStore} from './index-store.mjs';
 const manifestRaw=process.env.DEPLOYMENT_MANIFEST_JSON||await readFile(new URL('./deployment.json',import.meta.url),'utf8').catch(()=>{throw Error('Deployment manifest missing: export contracts or set DEPLOYMENT_MANIFEST_JSON');});
 const manifest=JSON.parse(manifestRaw);if(!manifest?.contracts?.AggregatePolicyGate)throw Error('Expected v2.5 deployment manifest with aggregate gate');if(process.env.RENDER==='true'&&(!process.env.RPC_URL||!process.env.FRONTEND_ORIGIN))throw Error('Render requires RPC_URL and FRONTEND_ORIGIN');
-const provider=new ethers.JsonRpcProvider(process.env.RPC_URL||'http://127.0.0.1:8545');
+const provider=new ethers.JsonRpcProvider(process.env.RPC_URL||'http://127.0.0.1:8545',manifest.chainId,{batchMaxCount:1});
 if(Number((await provider.getNetwork()).chainId)!==manifest.chainId)throw Error('Wrong RPC chain');
 const contract=name=>new ethers.Contract(manifest.contracts[name].address,manifest.contracts[name].abi,provider);
 const vault=contract('FinVeilVault'),stealth=contract('StealthRegistry'),veil=contract('VeilKeyRegistry');
@@ -21,4 +21,4 @@ app.get('/spent-history',route(async()=>({nullifiers:(await logs(vault,'NoteSpen
 app.get('/issuer-roots',route(async()=>({events:await logs(vault,'IssuerRootStatus',a=>({root:a[0],active:a[1]}))})));
 app.get('/audit',route(async()=>({policies:await logs(vault,'PolicyConsumed',a=>({auditor:a[0],challenge:a[1],policyHash:a[2]})),grants:await logs(veil,'Granted',a=>({id:a[0],owner:a[1],auditor:a[2],scope:a[3],expiry:a[4]})),revocations:await logs(veil,'Revoked',a=>({id:a[0]})),approvals:await logs(veil,'Approved',a=>({id:a[0]}))})));
 app.post('/verify',route(async req=>{const {auditor,a,b,c,signals,scope,threshold,challenge,assetId,grantId}=req.body;if(!ethers.isAddress(auditor)||!Array.isArray(signals)||![13,14].includes(signals.length))throw Error('Invalid payload');const args=[auditor,a,b,c,signals,scope,threshold,challenge,assetId,grantId];return {valid:signals.length===14?await contract('AggregatePolicyGate').checkAggregate(...args):await vault.checkPolicy(...args),chainId:manifest.chainId};}));
-app.listen(Number(process.env.PORT||8787),'0.0.0.0',()=>console.log('FinVeil read-only indexer ready'));
+app.listen(Number(process.env.PORT||8787),process.env.HOST||'0.0.0.0',()=>console.log('FinVeil read-only indexer ready'));
